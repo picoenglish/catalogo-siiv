@@ -1,0 +1,11 @@
+config.json
+tokens_ml.json
+.pkce.json
+logs/
+grupo/
+estados/
+imagenes/
+*_usados.json
+publicados.json
+enviados_whatsapp.json
+__pycache__/

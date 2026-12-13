@@ -1,0 +1,27 @@
+{
+  "tienda_url": "https://www.productos-info.com/tienda/siiv-tecnologias",
+  "tienda_url_producto": "https://www.productos-info.com/tienda/siiv-tecnologias/productos/{id}",
+  "tienda_margen_pct": 28,
+  "terminar_en_9": true,
+  "tienda_stock_minimo": 10,
+  "catalogo_busquedas": [
+    "camara wifi",
+    "camara ip bala",
+    "camara domo ip",
+    "kit camaras",
+    "dvr",
+    "nvr",
+    "disco duro videovigilancia",
+    "switch poe",
+    "access point wifi",
+    "router",
+    "cable utp",
+    "cerradura inteligente",
+    "videoportero",
+    "control de acceso huella",
+    "drone dji",
+    "robot aspirador"
+  ],
+  "catalogo_por_busqueda": 12,
+  "catalogo_max_productos": 200
+}
