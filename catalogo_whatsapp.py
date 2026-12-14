@@ -46,7 +46,12 @@ def main():
     cfg = P.leer_json(P.CONFIG) or P.leer_json(os.path.join(BASE, "config.catalogo.json"))
     if not cfg:
         sys.exit("Falta config.json.")
-    token = os.environ.get("SYSCOM_TOKEN") or cfg.get("syscom_token")  # en GitHub viene como secreto
+    token = (os.environ.get("SYSCOM_TOKEN") or cfg.get("syscom_token") or "").strip()  # en GitHub viene como secreto
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
+    if not token or not token.isascii() or " " in token or token.count(".") != 2:
+        sys.exit("ERROR: el token de SYSCOM está vacío, recortado (con '…') o mal copiado. "
+                 "Pega el token COMPLETO (empieza con eyJ y tiene dos puntos '.') en el secreto SYSCOM_TOKEN.")
     sy = P.Syscom(token)
     busquedas = cfg.get("catalogo_busquedas") or cfg.get("tienda_busquedas") or []
     por_busqueda = cfg.get("catalogo_por_busqueda", 12)
