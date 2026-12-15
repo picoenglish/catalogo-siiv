@@ -1,0 +1,68 @@
+name: Revisión diaria de stock en Mercado Libre
+
+on:
+  schedule:
+    - cron: "41 12 * * *"   # todos los días 6:41 am hora de México (12:41 UTC)
+  workflow_dispatch:         # botón "Run workflow" para correrlo a mano
+    inputs:
+      simulacion:
+        description: "Solo simular (no pausa ni reactiva nada)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-ml
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Revisar stock y pausar/reactivar
+        env:
+          SYSCOM_TOKEN: ${{ secrets.SYSCOM_TOKEN }}
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          ML_REFRESH_TOKEN: ${{ secrets.ML_REFRESH_TOKEN }}
+          ML_REFRESH_OUT: ${{ runner.temp }}/ml_refresh
+          SIMULACION: ${{ github.event_name == 'workflow_dispatch' && inputs.simulacion }}
+        run: |
+          if [ "$SIMULACION" = "true" ]; then
+            python stock_ml.py revisar
+          else
+            python stock_ml.py revisar --real
+          fi
+
+      # Mercado Libre da un refresh token nuevo en cada renovación y el anterior deja de servir:
+      # se guarda de vuelta como secreto (siempre, aunque el paso anterior haya fallado).
+      - name: Guardar token renovado de Mercado Libre
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          ARCHIVO: ${{ runner.temp }}/ml_refresh
+        run: |
+          if [ -s "$ARCHIVO" ]; then
+            gh secret set ML_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$ARCHIVO"
+            rm -f "$ARCHIVO"
+            echo "Token guardado."
+          fi
+
+      - name: Guardar lista de publicaciones pausadas por la rutina
+        if: always()
+        run: |
+          git config user.name "catalogo-bot"
+          git config user.email "catalogo-bot@users.noreply.github.com"
+          if [ -f pausados_stock.json ]; then
+            git add pausados_stock.json
+            git diff --cached --quiet || git commit -m "Stock ML: pausadas por la rutina $(date -u +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi

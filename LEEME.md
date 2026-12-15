@@ -440,3 +440,55 @@ El token actual **vence el 9 de enero de 2027**. Antes de esa fecha:
 Si se te pasa, GitHub te avisa por correo que el proceso falló, y el catálogo se queda con los datos del último día bueno.
 
 Para cambiar las categorías o el margen del catálogo, edita `config.catalogo.json` en GitHub.
+
+---
+
+# Revisión diaria de stock en Mercado Libre (GitHub Actions)
+
+Todos los días a las **6:41 am**, `stock_ml.py` revisa tus publicaciones de Mercado Libre y deja **activas solo las que tienen más de 20 piezas en SYSCOM**:
+
+- Si una publicación activa tiene **20 piezas o menos** en SYSCOM, se **pausa**.
+- Si una publicación que **pausó la rutina** vuelve a tener **más de 20**, se **reactiva** sola.
+- No se tocan las publicaciones que pausaste tú a mano, ni las que no vienen de SYSCOM (las que no tienen el SKU `SYS-<id>`).
+- La lista de publicaciones que pausó la rutina se guarda en `pausados_stock.json`.
+
+Para cambiar el número de piezas, edita `ml_stock_minimo_activo` en `config.catalogo.json`.
+
+## Configurarlo (una sola vez)
+
+En el repositorio, ve a **Settings → Secrets and variables → Actions** y agrega estos secretos (`SYSCOM_TOKEN` ya lo tienes):
+
+| Secreto | Qué poner |
+|---|---|
+| `ML_CLIENT_ID` | El App ID de tu aplicación de Mercado Libre (el mismo de `config.json`). |
+| `ML_CLIENT_SECRET` | La Secret Key de tu aplicación. |
+| `ML_REFRESH_TOKEN` | El token que te da `python stock_ml.py auth` (ver abajo). |
+| `GH_PAT` | Un token de GitHub para que la rutina guarde el token renovado de Mercado Libre (ver abajo). |
+
+### Obtener `ML_REFRESH_TOKEN`
+En tu PC, en la carpeta de la rutina (donde está tu `config.json`):
+```
+python stock_ml.py auth
+```
+Abre el enlace, autoriza, copia la dirección a la que te llevó y ejecuta:
+```
+python stock_ml.py auth "https://www.google.com/?code=TG-...&state=..."
+```
+Pega el valor que aparece en el secreto `ML_REFRESH_TOKEN`. Esta autorización es aparte: no cambia el `tokens_ml.json` que usa `publicar.py` en tu PC.
+
+### Crear `GH_PAT`
+Mercado Libre entrega un token nuevo cada vez que se renueva y el anterior deja de servir, así que la rutina tiene que guardarlo de vuelta.
+1. En GitHub ve a **Settings (tu perfil) → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. **Repository access:** solo `catalogo-siiv`.
+3. **Permissions → Repository permissions → Secrets:** *Read and write*.
+4. Elige la fecha de expiración más larga que te deje, genera el token y pégalo en el secreto `GH_PAT`.
+
+## Probarlo
+1. Ve a **Actions → Revisión diaria de stock en Mercado Libre → Run workflow**. Deja marcada la casilla **"Solo simular"**.
+2. Abre la ejecución y revisa el paso "Revisar stock": muestra qué publicaciones **pausaría** o **reactivaría** y el stock de SYSCOM de cada una. No cambia nada.
+3. Si todo se ve bien, no hagas nada más: la ejecución diaria de las 6:41 am ya aplica los cambios de verdad.
+
+## Si algo falla
+- **"Mercado Libre no renovó el token"**: vuelve a ejecutar `python stock_ml.py auth` y actualiza `ML_REFRESH_TOKEN`.
+- **"sin dato de stock"**: SYSCOM no devolvió existencia para ese producto; la publicación no se toca ese día.
+- GitHub te avisa por correo cuando la rutina falla.
