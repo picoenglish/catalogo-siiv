@@ -9,3 +9,4 @@ imagenes/
 publicados.json
 enviados_whatsapp.json
 __pycache__/
+.pkce_github.json

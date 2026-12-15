@@ -23,5 +23,7 @@
     "robot aspirador"
   ],
   "catalogo_por_busqueda": 12,
-  "catalogo_max_productos": 200
+  "catalogo_max_productos": 200,
+  "ml_stock_minimo_activo": 20,
+  "cantidad_max_publicada": 5
 }
