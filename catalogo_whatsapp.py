@@ -94,15 +94,27 @@ def main():
                     "brand": (p.get("brand") or "")[:100],
                     "product_type": " > ".join(re.sub(r"\s+", " ", c).strip() for c in cats),
                     "quantity_to_sell_on_facebook": min(P.stock_num(p.get("stockQuantity")), 50),
+                    "_stock": P.stock_num(p.get("stockQuantity")),
                 })
                 n += 1
         P.log(f"'{q}': {n} productos nuevos (total {len(filas)})")
-        if len(filas) >= maximo:
-            break
     if fuera:
         P.log(f"{fuera} productos con existencia se omitieron por no ser de las categorías de tu tienda")
 
-    filas = filas[:maximo]
+    if len(filas) > maximo:
+        # Los de MÁS existencia primero, repartidos por igual entre las categorías de la tienda
+        grupos = {}
+        for f in sorted(filas, key=lambda f: -int(f["_stock"])):
+            grupos.setdefault(f["product_type"].split(" > ")[0], []).append(f)
+        elegidos = []
+        while len(elegidos) < maximo and any(grupos.values()):
+            for g in grupos.values():
+                if g and len(elegidos) < maximo:
+                    elegidos.append(g.pop(0))
+        P.log(f"Se eligieron {len(elegidos)} de {len(filas)} (límite catalogo_max_productos)")
+        filas = elegidos
+    for f in filas:
+        f.pop("_stock", None)
     with open(SALIDA, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNAS)
         w.writeheader()

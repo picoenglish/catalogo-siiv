@@ -60,7 +60,7 @@
     "chapa electrica",
     "intercomunicador"
   ],
-  "catalogo_max_productos": 5000,
+  "catalogo_max_productos": 480,
   "catalogo_stock_minimo": 11,
   "catalogo_ordenes": [
     "relevancia",
