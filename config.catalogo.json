@@ -58,7 +58,30 @@
     "torniquete",
     "control de asistencia",
     "chapa electrica",
-    "intercomunicador"
+    "intercomunicador",
+    "motor porton corredizo",
+    "motor porton abatible",
+    "motor cortina garage",
+    "control remoto porton",
+    "tag uhf",
+    "lector uhf vehicular",
+    "pilona bolardo",
+    "ponchallantas",
+    "fotoceldas porton",
+    "detector de masa vehicular",
+    "semaforo",
+    "tope vehicular",
+    "rastreador gps vehicular",
+    "gps obd",
+    "gps 4g",
+    "gps motocicleta",
+    "localizador de activos",
+    "gps magnetico",
+    "dashcam",
+    "dvr movil",
+    "camara vehicular",
+    "sensor de combustible",
+    "boton de panico gps"
   ],
   "catalogo_max_productos": 480,
   "catalogo_stock_minimo": 11,
@@ -71,5 +94,9 @@
     "Videovigilancia",
     "Redes e IT",
     "Control de Acceso"
-  ]
+  ],
+  "catalogo_destacados": {
+    "Acceso vehicular": 80,
+    "GPS, Telemática y Equipamiento Vehicular": 80
+  }
 }

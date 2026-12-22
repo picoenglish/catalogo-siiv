@@ -8,7 +8,8 @@ Uso:
 
 Usa de config.json: syscom_token, tienda_url_producto, tienda_margen_pct,
 catalogo_busquedas (o tienda_busquedas), catalogo_ordenes, catalogo_max_productos, catalogo_stock_minimo
-(existencia total de SYSCOM en todas las sucursales; 11 = más de 10) y catalogo_categorias (solo las de tu tienda).
+(existencia total de SYSCOM en todas las sucursales; 11 = más de 10) y catalogo_categorias (respaldo: normalmente se leen
+de tu tienda), catalogo_destacados {categoría: cupo} para reservar lugares a una categoría.
 """
 import csv
 import html
@@ -30,6 +31,26 @@ def limpiar(t, n):
     t = html.unescape(re.sub(r"<[^>]+>", " ", str(t or "")))
     t = re.sub(r"\s+", " ", t).strip()
     return t[:n].rsplit(" ", 1)[0] + "…" if len(t) > n else t
+
+
+def categorias_tienda(cfg):
+    """Lee de tu Minisitio las categorías principales que tienes activadas (así, si activas una nueva
+    en SYSCOM, entra sola al catálogo). Si la página no responde, se usa catalogo_categorias."""
+    url = cfg.get("tienda_url")
+    if not url:
+        return []
+    try:
+        import urllib.request
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        s = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace").replace('\\"', '"')
+        i = s.find('"categorias":{"esArbol"')
+        if i < 0:
+            return []
+        nombres = re.findall(r'\{"id":"\d+","nombre":"([^"]+)","nivel":1,', s[i:])
+        return list(dict.fromkeys(re.sub(r"\s+", " ", n).strip() for n in nombres))
+    except Exception as e:
+        P.log(f"No pude leer las categorías de tu tienda ({e}); uso catalogo_categorias")
+        return []
 
 
 def descripcion(p):
@@ -60,7 +81,10 @@ def main():
     maximo = cfg.get("catalogo_max_productos", 5000)
     minimo = cfg.get("catalogo_stock_minimo", 11)  # existencia TOTAL de SYSCOM (todas las sucursales)
     norm = lambda t: re.sub(r"\s+", " ", str(t or "")).strip().lower()
-    permitidas = {norm(c) for c in cfg.get("catalogo_categorias") or []}  # vacío = todas
+    de_tienda = categorias_tienda(cfg)
+    if de_tienda:
+        P.log("Categorías activas en tu tienda: " + ", ".join(de_tienda))
+    permitidas = {norm(c) for c in (de_tienda or cfg.get("catalogo_categorias") or [])}  # vacío = todas
 
     filas, vistos = [], set()
     fuera = 0
@@ -102,17 +126,27 @@ def main():
         P.log(f"{fuera} productos con existencia se omitieron por no ser de las categorías de tu tienda")
 
     if len(filas) > maximo:
-        # Los de MÁS existencia primero, repartidos por igual entre las categorías de la tienda
+        # Los de MÁS existencia primero. Las categorías destacadas (catalogo_destacados) tienen un cupo
+        # reservado; el resto se reparte por igual entre las categorías principales de la tienda.
+        filas.sort(key=lambda f: -int(f["_stock"]))
+        elegidos, usados = [], set()
+        for nombre, cupo in (cfg.get("catalogo_destacados") or {}).items():
+            k = norm(nombre)
+            sel = [f for f in filas if f["id"] not in usados
+                   and any(norm(c) == k for c in f["product_type"].split(" > "))][:cupo]
+            usados.update(f["id"] for f in sel)
+            elegidos += sel
+            P.log(f"Destacado '{nombre}': {len(sel)} productos")
         grupos = {}
-        for f in sorted(filas, key=lambda f: -int(f["_stock"])):
-            grupos.setdefault(f["product_type"].split(" > ")[0], []).append(f)
-        elegidos = []
+        for f in filas:
+            if f["id"] not in usados:
+                grupos.setdefault(f["product_type"].split(" > ")[0], []).append(f)
         while len(elegidos) < maximo and any(grupos.values()):
             for g in grupos.values():
                 if g and len(elegidos) < maximo:
                     elegidos.append(g.pop(0))
         P.log(f"Se eligieron {len(elegidos)} de {len(filas)} (límite catalogo_max_productos)")
-        filas = elegidos
+        filas = elegidos[:maximo]
     for f in filas:
         f.pop("_stock", None)
     with open(SALIDA, "w", encoding="utf-8", newline="") as f:
