@@ -97,6 +97,9 @@
   ],
   "catalogo_destacados": {
     "Acceso vehicular": 80,
-    "GPS, Telemática y Equipamiento Vehicular": 80
-  }
+    "GPS, Telemática y Equipamiento Vehicular": 40
+  },
+  "catalogo_cupo_maximo": [
+    "GPS, Telemática y Equipamiento Vehicular"
+  ]
 }

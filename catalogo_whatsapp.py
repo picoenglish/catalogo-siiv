@@ -9,7 +9,8 @@ Uso:
 Usa de config.json: syscom_token, tienda_url_producto, tienda_margen_pct,
 catalogo_busquedas (o tienda_busquedas), catalogo_ordenes, catalogo_max_productos, catalogo_stock_minimo
 (existencia total de SYSCOM en todas las sucursales; 11 = más de 10) y catalogo_categorias (respaldo: normalmente se leen
-de tu tienda), catalogo_destacados {categoría: cupo} para reservar lugares a una categoría.
+de tu tienda), catalogo_destacados {categoría: cupo} para reservar lugares a una categoría y catalogo_cupo_maximo [categorías] para que
+su cupo sea también el máximo (no reciben más lugares en el reparto general).
 """
 import csv
 import html
@@ -137,9 +138,10 @@ def main():
             usados.update(f["id"] for f in sel)
             elegidos += sel
             P.log(f"Destacado '{nombre}': {len(sel)} productos")
+        topadas = {norm(c) for c in cfg.get("catalogo_cupo_maximo") or []}
         grupos = {}
         for f in filas:
-            if f["id"] not in usados:
+            if f["id"] not in usados and not any(norm(c) in topadas for c in f["product_type"].split(" > ")):
                 grupos.setdefault(f["product_type"].split(" > ")[0], []).append(f)
         while len(elegidos) < maximo and any(grupos.values()):
             for g in grupos.values():
